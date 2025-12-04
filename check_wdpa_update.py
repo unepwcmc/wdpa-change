@@ -1,7 +1,8 @@
 # System Env: ArcGIS 10.3+ and ArcGIS Pro
 # Author: Yichuan Shi
 # Date: Feb 7, 2017; Aug 30 2019 rev
-# Description: Produce a table of update, change and delete for any two given WDPA releases. Due to its exhaustive nature of implmentation, it is advised to run in smaller chunks, for example, by country, i.e. the same way updates are undertaken. 
+# Description: Produce a table of update, change and delete for any two given WDPA releases. Due to its exhaustive nature of implmentation, it is advised to run in smaller chunks, for example, by country, 
+# i.e. the same way updates are undertaken. 
 # Usage: Run as a standalone script `main(old_data_path, new_data_path, out_file)`
 
 import sys
@@ -38,13 +39,13 @@ def geom_description(geom):
         except:
             return 'Error in retrieving point information'
 
-def get_row_info(wdpa_pid, data, fields_list):
+def get_row_info(site_pid, data, fields_list):
     """"
     depending on the datatype of pid, generate correct SQL
-    <wdpa_pid>, <fc/fl>, <list of fields>"""
-    where_name = (isinstance(wdpa_pid, int) or isinstance(wdpa_pid, float)) and str(wdpa_pid) or ('\'' + str(wdpa_pid) + '\'')
+    <site_pid>, <fc/fl>, <list of fields>"""
+    where_name = (isinstance(site_pid, int) or isinstance(site_pid, float)) and str(site_pid) or ('\'' + str(site_pid) + '\'')
     
-    where_clause = "wdpa_pid = " + where_name
+    where_clause = "site_pid = " + where_name
 
     with arcpy.da.SearchCursor(data, fields_list, where_clause=where_clause) as cur:
         for each in cur:
@@ -75,14 +76,14 @@ def main(old_data_path, new_data_path, out_file):
     q = list()
 
     # order: id, name, iso3
-    BASE = ['wdpa_pid', 'name', 'parent_iso3']
+    BASE = ['site_pid', 'name_eng', 'prnt_iso3']
     HEADER = BASE + ['field', 'old_value', 'new_value']
-    ATTR_FIELDS_TO_CHECK = ['name', 'orig_name', 'desig', 'desig_eng', 'desig_type', 'iucn_cat', 'no_take', 'status', 'status_yr']
+    ATTR_FIELDS_TO_CHECK = ['name_eng', 'name', 'desig', 'desig_eng', 'desig_type', 'iucn_cat', 'no_take', 'status', 'status_yr', 'iso3', 'prnt_iso3']
     FIELDS_LIST = BASE + ATTR_FIELDS_TO_CHECK + ['SHAPE@']
 
     SKIP_BASE_LEN = len(BASE)
 
-    # old wdpa_pid list, for reverse comparison
+    # old site_pid list, for reverse comparison
     o_idlist = list()
 
     # HEADER
@@ -116,10 +117,10 @@ def main(old_data_path, new_data_path, out_file):
                 print('Scanned rows:' + str(row_count))
                 arcpy.AddMessage('Scanned rows: {}'.format(row_count))
 
-            wdpa_pid = o_row[0]
+            site_pid = o_row[0]
             name = o_row[1]
             iso3 = o_row[2]
-            n_row = get_row_info(wdpa_pid, new_data, fields_list=FIELDS_LIST)
+            n_row = get_row_info(site_pid, new_data, fields_list=FIELDS_LIST)
             
             # debug
             if DEBUG:
@@ -127,29 +128,29 @@ def main(old_data_path, new_data_path, out_file):
 
             # if no new row is found
             if not n_row:
-                row = [wdpa_pid, name, iso3, 'DELETED', '', '']
+                row = [site_pid, name, iso3, 'DELETED', '', '']
                 q.append(row)
             
             # if corresponding row found
             else:
-                o_idlist.append(wdpa_pid)
+                o_idlist.append(site_pid)
                 
                 # Non spatial comparison, skip last element
                 for i, field_name in enumerate(ATTR_FIELDS_TO_CHECK):
                     if n_row[i+SKIP_BASE_LEN] != o_row[i+SKIP_BASE_LEN]:
-                        row = [wdpa_pid, name, iso3, field_name, o_row[i+SKIP_BASE_LEN], n_row[i+SKIP_BASE_LEN]]
+                        row = [site_pid, name, iso3, field_name, o_row[i+SKIP_BASE_LEN], n_row[i+SKIP_BASE_LEN]]
                         q.append(row)
 
                 # spatial comparison
                 if n_row[-1] != o_row[-1]:
-                    row = [wdpa_pid, name, iso3, 'Geometry', geom_description(o_row[-1]), geom_description(n_row[-1])]
+                    row = [site_pid, name, iso3, 'Geometry', geom_description(o_row[-1]), geom_description(n_row[-1])]
                     q.append(row)
 
 
     # 2. start from new: ADD
     n_idlist = list()
 
-    # new wdpa_pid list
+    # new site_pid list
     with arcpy.da.SearchCursor(new_data, BASE) as cur:
         for row in cur:
             n_idlist.append(row[0])
@@ -161,19 +162,18 @@ def main(old_data_path, new_data_path, out_file):
 
     a_id = list(np.setdiff1d(n_id, o_id))
 
-    for wdpa_pid in a_id:
-        n_row = get_row_info(wdpa_pid, new_data, BASE)
+    for site_pid in a_id:
+        n_row = get_row_info(site_pid, new_data, BASE)
 
-        wdpa_pid = n_row[0]
+        site_pid = n_row[0]
         name = n_row[1]
         iso3 = n_row[2]
         
-        row = [wdpa_pid, name, iso3, 'ADDED', '', '']
+        row = [site_pid, name, iso3, 'ADDED', '', '']
         q.append(row)
 
-
     # 3. write to output
-    with codecs.open(out_file, mode='wb', encoding='utf-8') as f:
+    with open(out_file, mode='w', encoding='utf-8', newline='') as f:
         writer = csv.writer(f)
         writer.writerows(q)
 

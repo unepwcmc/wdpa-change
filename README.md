@@ -5,13 +5,12 @@ Check differences including additions, deletions and changes at field level, bet
 ## Get started
 
 1. Download and unzip the content in `release` in a folder of your choosing.
-1. Open a (non-empty / empty) project in ArcGIS Pro.
+1. Open a project in ArcGIS Pro.
 1. On the ribbon, select Insert --> Toolbox --> Add Toolbox.
 1. Go to the folder where you unzipped, select the `.tbx` file (with red icon), and press 'OK'.
-1. Open the Catalog pane --> Toolboxes --> The WDPA QA toolbox should now be visible.
-1. Expand the toolbox, so that the embedded scripts become visible.
-   
-1. Right-click the script to run (e.g. for polygons or points), click Open, and specify the two input Feature Layers and change the output to be a CSV file (so that you can open in Excel by default)
+1. Open the Catalog pane --> Toolboxes --> The WDPCA Change toolbox should now be visible.
+1. Expand the toolbox, so that the embedded script becomes visible.
+1. Double click the script to run and input the old layer, new layer, and location for the .txt file which will also be added to the project as a table.
 1. Click Run, and click 'View Details' if you wish to see the progress.
     
 ## Console use
