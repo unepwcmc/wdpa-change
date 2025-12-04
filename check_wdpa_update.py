@@ -78,7 +78,7 @@ def main(old_data_path, new_data_path, out_file):
     # order: id, name, iso3
     BASE = ['site_pid', 'name_eng', 'prnt_iso3']
     HEADER = BASE + ['field', 'old_value', 'new_value']
-    ATTR_FIELDS_TO_CHECK = ['name_eng', 'name', 'desig', 'desig_eng', 'desig_type', 'iucn_cat', 'no_take', 'status', 'status_yr', 'iso3']
+    ATTR_FIELDS_TO_CHECK = ['name_eng', 'name', 'desig', 'desig_eng', 'desig_type', 'iucn_cat', 'no_take', 'status', 'status_yr', 'iso3', 'prnt_iso3']
     FIELDS_LIST = BASE + ATTR_FIELDS_TO_CHECK + ['SHAPE@']
 
     SKIP_BASE_LEN = len(BASE)
@@ -172,9 +172,8 @@ def main(old_data_path, new_data_path, out_file):
         row = [site_pid, name, iso3, 'ADDED', '', '']
         q.append(row)
 
-
     # 3. write to output
-    with codecs.open(out_file, mode='wb', encoding='utf-8') as f:
+    with open(out_file, mode='w', encoding='utf-8', newline='') as f:
         writer = csv.writer(f)
         writer.writerows(q)
 
